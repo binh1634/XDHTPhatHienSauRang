@@ -59,8 +59,16 @@ Dự án xây dựng **hệ thống tự động phát hiện sâu răng** từ 
 - Hiển thị kết quả real-time
 - Responsive design
 
+✅ **Tạo Báo Cáo PDF** 🆕
+- Báo cáo điều trị toàn diện 
+- Nhúng ảnh X-quang gốc + ảnh phân tích
+- Thông tin bệnh nhân đầy đủ
+- Hỗ trợ tiếng Việt hoàn toàn
+- Tự động tải PDF
+
 ✅ **API REST**
-- `/api/predict` - Dự đoán từ ảnh
+- `/api/predict` - Dự đoán từ ảnh + lưu kết quả
+- `/api/generate_report` - Tạo báo cáo PDF 🆕
 - `/api/health` - Kiểm tra trạng thái
 - `/api/config` - Lấy cấu hình
 
@@ -117,6 +125,38 @@ bash scripts/quickstart.sh
 **⏱️ Thời gian**: 5 phút (sau lần đầu là 1 phút)
 
 **🎉 Kết quả**: Server chạy tại `http://localhost:5000`
+
+---
+
+## 🚀 Quick Start 10 Phút (Nhanh Nhất)
+
+### Bước 1: Khởi Động Server (1 phút)
+```powershell
+# Windows
+cd "c:\Đồ án CS1\Đồ án KB\Đồ án KB"
+.\venv\Scripts\python.exe app\app_simple.py
+```
+
+### Bước 2: Mở Trình Duyệt (30 giây)
+- URL: `http://localhost:5000`
+- Giao diện web sẽ tải
+
+### Bước 3: Upload Ảnh & Phân Tích (3 phút)
+1. **Kéo-thả** ảnh X-quang vào khu vực upload
+2. **Chọn Mode**: "both" (khuyên dùng)
+3. **Click "Analyze"**
+4. Chờ 1-2 giây → Kết quả hiển thị
+
+### Bước 4: Tạo & Tải Báo Cáo PDF (5 phút)
+1. **Nhập Thông Tin Bệnh Nhân** (tên, ngày sinh, điện thoại)
+2. **Click "Generate PDF Report"** (nút xanh)
+3. **PDF tự động tải xuống** ✅
+
+**Xong!** Você có báo cáo PDF chuyên nghiệp với ảnh nhúng 🎉
+
+**Lưu ý**: 
+- Lần đầu load models sẽ chậm (~5-10 giây)
+- Lần tiếp theo sẽ nhanh (1-2 giây)
 
 ---
 
@@ -192,19 +232,49 @@ Press Ctrl+C to stop
 
 ### 1. Qua Web Interface
 
+#### 📋 Chế Độ Cơ Bản (Phát Hiện & Phân Tích)
+
 1. **Mở trình duyệt** → http://localhost:5000
 2. **Click "Chọn Ảnh"** hoặc kéo-thả ảnh X-quang
 3. **Chọn chế độ**:
    - YOLO: Chỉ phát hiện
    - UNet: Chỉ phân khúc
-   - Both: Phát hiện + Phân khúc
+   - Both: Phát hiện + Phân khúc (khuyên dùng)
 4. **Click "Phân Tích"**
 5. **Xem kết quả**: Bounding box + thông tin sâu
+
+#### 📄 Tạo & Tải Báo Cáo PDF 🆕
+
+Sau khi phân tích xong:
+
+1. **Nhập Thông Tin Bệnh Nhân** (tùy chọn):
+   - Họ tên
+   - Ngày sinh
+   - Giới tính
+   - Số điện thoại
+   - Địa chỉ
+
+2. **Click "Generate PDF Report"** (nút xanh)
+
+3. **Báo Cáo Sẽ Chứa**:
+   - ✅ Tiêu đề báo cáo
+   - ✅ Thông tin bệnh nhân
+   - ✅ Ảnh X-quang **gốc**
+   - ✅ Ảnh X-quang **sau phân tích** (với bounding box)
+   - ✅ Thống kê sâu phát hiện
+   - ✅ Độ tin cậy trung bình
+   - ✅ Chi tiết từng sâu (vị trí, độ tin cậy)
+   - ✅ Khuyến cáo điều trị
+   - ✅ Kết luận
+
+4. **PDF Tự Động Tải Xuống** (tên file: `dental_report_YYYY-MM-DD.pdf`)
 
 ### 2. Qua Python Script
 
 ```python
 from src.inference import DentalCavityInference
+import requests
+import json
 
 # Khởi tạo
 inference = DentalCavityInference(
@@ -220,6 +290,28 @@ detections = inference.detect_cavities_yolo(image)
 print(f"Phát hiện {len(detections)} sâu")
 for i, det in enumerate(detections):
     print(f"  - Sâu #{i+1}: box={det['bbox']}, conf={det['confidence']:.2%}")
+
+# Tạo báo cáo PDF qua API
+report_data = {
+    'name': 'Nguyễn Văn Test Report',
+    'birth_date': '1990-06-15',
+    'gender': 'Nam',
+    'phone': '0987654321',
+    'address': 'TP.HCM',
+    'exam_date': '2026-03-17',
+    'original_image_path': 'app/uploads/uploaded_image.jpg',
+    'result_image_path': 'app/uploads/result_image.jpg',
+    'cavities': len(detections),
+    'confidence_avg': 85.5,
+    'processing_time': '150ms',
+    'detections': detections
+}
+
+response = requests.post('http://localhost:5000/api/generate_report', json=report_data)
+if response.status_code == 200:
+    with open('dental_report.pdf', 'wb') as f:
+        f.write(response.content)
+    print("✅ PDF saved!")
 ```
 
 ### 3. Qua API REST
@@ -232,11 +324,109 @@ curl http://localhost:5000/api/health
 curl -X POST http://localhost:5000/api/predict \
   -F "file=@test_xray.jpg" \
   -F "mode=both"
+
+# Tạo PDF report (JSON)
+curl -X POST http://localhost:5000/api/generate_report \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Nguyễn Văn A",
+    "birth_date": "1990-01-01",
+    "gender": "Nam",
+    "phone": "0123456789",
+    "address": "TP.HCM",
+    "exam_date": "2026-03-17",
+    "original_image_path": "app/uploads/image.jpg",
+    "result_image_path": "app/uploads/result.jpg",
+    "cavities": 3,
+    "confidence_avg": 85.5,
+    "processing_time": "150ms",
+    "detections": [
+      {"id": 1, "bbox": [100, 150, 250, 280], "confidence": 0.92}
+    ]
+  }' \
+  --output dental_report.pdf
 ```
 
 ---
 
-## 📡 API Documentation
+## � Tính Năng Báo Cáo PDF
+
+### Nội Dung Báo Cáo
+
+Mỗi báo cáo PDF bao gồm:
+
+#### 📑 Phần 1: Tiêu Đề & Ngày Tạo
+```
+BÁO CÁO KHÁM SÂU RĂNG
+Ngày tạo: 17/03/2026 14:30
+```
+
+#### 👤 Phần 2: Thông Tin Bệnh Nhân
+- Họ tên: Nguyễn Văn Test Report
+- Ngày sinh: 1990-06-15  
+- Giới tính: Nam
+- Số điện thoại: 0987654321
+- Địa chỉ: TP.HCM
+- Ngày khám: 2026-03-17
+
+#### 🖼️ Phần 3: Hình Ảnh X-quang
+- **Ảnh X-ray Gốc**: Ảnh ban đầu được upload (được nhúng 100%)
+- **Ảnh Kết Quả Phân Tích**: Ảnh sau phân tích với bounding box màu xanh (được nhúng 100%)
+
+#### 📊 Phần 4: Thống Kê
+- Số sâu phát hiện: 5
+- Độ tin cậy trung bình: 85.5%
+- Thời gian xử lý: 150ms
+
+#### 🔍 Phần 5: Chi Tiết Sâu Phát Hiện
+```
+Sâu #1
+Vị trí: X [529 - 574], Y [312 - 356]
+Độ tin cậy: 90.9%
+
+Sâu #2
+Vị trí: X [347 - 357], Y [286 - 310]
+Độ tin cậy: 74.0%
+...
+```
+
+#### 💊 Phần 6: Khuyến Cáo
+- Thực hiện kiểm tra và điều trị sâu răng sớm
+- Vệ sinh răng miệng sạch sẽ hàng ngày
+- Hạn chế thực phẩm chứa nhiều đường
+- Tái khám định kỳ 3–6 tháng
+
+#### 📝 Phần 7: Kết Luận
+```
+Phát hiện 5 vị trí sâu răng. 
+Khuyến nghị điều trị chuyên khoa ngay lập tức.
+```
+
+#### 📅 Footer
+```
+Báo cáo được tạo bởi DentalCare Pro - 17/03/2026 14:32:45
+```
+
+### Yêu Cầu Font
+
+PDF sử dụng font **DejaVuSans.ttf** để hỗ trợ:
+- ✅ Tiếng Việt (ă ơ ư â ê ô ç...)
+- ✅ Các ký tự đặc biệt
+- ✅ Mã Unicode đầy đủ
+
+**Nếu thiếu font**: Ứng dụng sẽ báo lỗi "Font not found"
+
+### Kích Thước Tệp
+
+| Trường Hợp | Kích Thước | Ghi Chú |
+|-----------|-----------|--------|
+| Không hình ảnh | ~20KB | Chỉ text |
+| 1 hình ảnh | ~100KB | 1 ảnh nhúng |
+| 2 hình ảnh | ~200KB | Gốc + kết quả |
+
+---
+
+## �📡 API Documentation
 
 ### GET `/`
 **Mô tả**: Giao diện web chính
@@ -299,6 +489,8 @@ Content-Type: multipart/form-data
     {"id": 2, "bbox": [150, 400, 280, 500], "confidence": 0.85}
   ],
   "segmentations_count": 3,
+  "original_image_path": "app/uploads/1773690829.885321_image.jpg",
+  "result_image_path": "app/uploads/result_1773690830.881054_image.jpg",
   "result_image": "data:image/jpeg;base64,...",
   "timestamp": "2026-03-03T08:39:10"
 }
@@ -313,6 +505,69 @@ Content-Type: multipart/form-data
 
 ---
 
+### POST `/api/generate_report` 🆕
+**Mô tả**: Tạo báo cáo PDF từ dữ liệu dự đoán
+
+**Request**:
+```
+Content-Type: application/json
+```
+
+**Request Body**:
+```json
+{
+  "name": "Nguyễn Văn Á",
+  "birth_date": "1990-06-15",
+  "gender": "Nam",
+  "phone": "0987654321",
+  "address": "TP.HCM",
+  "exam_date": "2026-03-17",
+  "original_image_path": "app/uploads/1773690829.885321_image.jpg",
+  "result_image_path": "app/uploads/result_1773690830.881054_image.jpg",
+  "cavities": 3,
+  "confidence_avg": 85.5,
+  "processing_time": "150ms",
+  "detections": [
+    {"id": 1, "bbox": [529, 312, 574, 356], "confidence": 0.909},
+    {"id": 2, "bbox": [347, 286, 357, 310], "confidence": 0.740},
+    {"id": 3, "bbox": [240, 317, 256, 338], "confidence": 0.608}
+  ]
+}
+```
+
+**Success Response (200)**:
+```
+Content-Type: application/pdf
+Binary PDF content
+```
+
+Tệp PDF chứa:
+- ✅ Tiêu đề báo cáo khám sâu răng
+- ✅ Thông tin bệnh nhân (tên, ngày sinh, giới tính, phone, địa chỉ)
+- ✅ Ảnh X-quang gốc (được nhúng)
+- ✅ Ảnh kết quả phân tích (được nhúng)
+- ✅ Thống kê chi tiết (số sâu, độ tin cậy, thời gian xử lý)
+- ✅ Chi tiết từng sâu phát hiện (vị trí, độ tin cậy)
+- ✅ Khuyến cáo y tế
+- ✅ Kết luận
+
+**Error Response (500)**:
+```json
+{
+  "error": "Không thể tạo báo cáo PDF: ..."
+}
+```
+
+**Ví dụ cURL**:
+```bash
+curl -X POST http://localhost:5000/api/generate_report \
+  -H "Content-Type: application/json" \
+  -d @report_data.json \
+  --output dental_report_2026-03-17.pdf
+```
+
+---
+
 ## 📁 Cấu Trúc Dự Án
 
 ```
@@ -323,17 +578,32 @@ Content-Type: multipart/form-data
 │
 ├── 🏗️ app/                         ← Web Application
 │   ├── run.py                     ← Khởi động server
-│   ├── app_simple.py              ← Flask backend (API)
+│   ├── app_simple.py              ← Flask backend (API + PDF generation)
+│   ├── DejaVuSans.ttf             ← Font tiếng Việt cho PDF
 │   ├── templates/
 │   │   ├── home.html              ← Giao diện chính
 │   │   └── index.html             ← Alternative UI
 │   ├── static/
 │   │   ├── css/
-│   │   │   └── main.css           ← Styling
+│   │   │   ├── main.css           ← Styling chính
+│   │   │   └── style.css          ← Styling bổ sung
 │   │   └── js/
-│   │       └── home.js            ← JavaScript
-│   ├── uploads/                   ← Ảnh được upload
+│   │       ├── home.js            ← JavaScript chính
+│   │       └── main.js            ← JavaScript bổ sung + PDF generation
+│   ├── uploads/                   ← Ảnh được upload + kết quả
 │   └── README.md                  ← Hướng dùng web app
+│
+├── 📁 frontend/                   ← Frontend UI (restructured)
+│   ├── templates/
+│   │   ├── home.html              ← Giao diện chính
+│   │   └── index.html             ← Form nhập liệu
+│   └── static/
+│       ├── css/
+│       │   ├── main.css           ← Styling toàn bộ
+│       │   └── style.css          ← Theme & responsive
+│       └── js/
+│           ├── home.js            ← Event handlers
+│           └── main.js            ← API calls + PDF gen 🆕
 │
 ├── 🤖 src/                        ← ML Core Engine
 │   ├── yolo_model.py              ← YOLOv8 wrapper
@@ -368,12 +638,18 @@ Content-Type: multipart/form-data
 │   └── README.md
 │
 ├── 🧠 models/                     ← Trained Model Weights
-│   ├── yolo_weights.pt            ← YOLOv8 model
-│   └── best_unet.pt               ← UNet model (optional)
+│   ├── yolo_weights.pt            ← YOLOv8 model (bắt buộc)
+│   ├── unet_dental.pth            ← UNet model (tùy chọn)
+│   └── yolov8m.pt                 ← Base YOLO model
 │
 └── 📓 notebooks/                  ← Jupyter Notebooks
     └── exploration.ipynb          ← Data analysis
 ```
+
+**Các File Quan Trọng Mới:**
+- `frontend/static/js/main.js` - Hàm `generateReport()` để tạo PDF
+- `app/app_simple.py` - Endpoint `/api/generate_report` (line 562-676)
+- `app/DejaVuSans.ttf` - Font hỗ trợ tiếng Việt
 
 ---
 
@@ -425,6 +701,48 @@ app:
 **Giải Pháp**:
 ```bash
 pip install -r requirements.txt
+```
+
+---
+
+### ❌ PDF Generation Error: "Font not found"
+
+**Nguyên nhân**: File `DejaVuSans.ttf` không tồn tại trong thư mục `app/`
+
+**Giải Pháp**:
+```bash
+# Tệp font nên đã có trong project
+# Nếu không, copy từ hệ thống:
+# Windows:
+copy "C:\Windows\Fonts\arial.ttf" "app\DejaVuSans.ttf"
+
+# Linux:
+cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf app/
+
+# macOS:
+cp /Library/Fonts/DejaVuSans.ttf app/
+```
+
+---
+
+### ❌ Image Not Appearing in PDF
+
+**Nguyên nhân**: Đường dẫn hình ảnh không đúng hoặc tệp không tồn tại
+
+**Giải Pháp**:
+1. Kiểm tra file ảnh tồn tại:
+```bash
+ls -la app/uploads/  # Linux/Mac
+dir app\uploads\      # Windows
+```
+
+2. Đảm bảo đường dẫn tuyệt đối được truyền qua API:
+```json
+{
+  "original_image_path": "C:\\Đồ án...\\app\\uploads\\image.jpg",  // Đúng
+  // hoặc
+  "original_image_path": "app/uploads/image.jpg"  // Sẽ được convert thành đường dẫn tuyệt đối
+}
 ```
 
 ---
@@ -486,12 +804,30 @@ training:
 
 ### ⚠️ UNet weights not found (YOLO-only mode)
 
-**Nguyên nhân**: File `models/best_unet.pt` không tồn tại
+**Nguyên nhân**: File `models/unet_dental.pth` không tồn tại
 
 **Giải Pháp**:
 - Ứng dụng vẫn chạy nhưng chỉ phát hiện (YOLO)
 - Train UNet: `python scripts/train.py --unet`
 - Hoặc bỏ qua: mode được set mặc định là YOLO
+
+---
+
+### ❌ Report Generation Times Out
+
+**Nguyên nhân**: Hình ảnh quá lớn hoặc server quá tải
+
+**Giải Pháp**:
+```bash
+# Kiểm tra kích thước ảnh (nên < 5MB mỗi ảnh)
+# Giảm kích thước hình ảnh trước khi truy cập API:
+python -c "
+import cv2
+img = cv2.imread('large_image.jpg')
+resized = cv2.resize(img, (1024, 768))
+cv2.imwrite('small_image.jpg', resized)
+"
+```
 
 ---
 
@@ -518,6 +854,7 @@ training:
 | **Object Detection** | YOLOv8 (Ultralytics) |
 | **Segmentation** | UNet (Custom) |
 | **Image Processing** | OpenCV 4.13.0 |
+| **PDF Generation** | ReportLab 4.0+ 🆕 |
 | **Data Processing** | NumPy, Pandas, scikit-learn |
 | **Frontend** | HTML5, CSS3, Vanilla JavaScript |
 
@@ -599,7 +936,7 @@ Có vấn đề? Hãy liên lạc:
 
 **Đồ án:** Phát Hiện Sâu Răng từ Ảnh X-quang
 **Năm**: 2026
-**Cơ Sở**: [Tên Trường/Đại Học]
+**Cơ Sở**: [Đại Học Nam Cần Thơ]
 
 ---
 
