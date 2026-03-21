@@ -36,16 +36,21 @@ FONT_NAME = "Helvetica"
 FONT_NAME_BOLD = "Helvetica-Bold"
 
 try:
-    font_path = PROJECT_ROOT / "backend" / "fonts" / "DejaVuSans.ttf"
-    if font_path.exists():
-        pdfmetrics.registerFont(TTFont("DejaVuSans", str(font_path)))
-        FONT_NAME = "DejaVuSans"
-        FONT_NAME_BOLD = "DejaVuSans"
-        logger.info("Unicode PDF font loaded from %s", font_path)
+    font_candidates = [
+        ("ArialUnicode", PROJECT_ROOT / "app" / "arial.ttf"),
+        ("DejaVuSans", PROJECT_ROOT / "backend" / "fonts" / "DejaVuSans.ttf"),
+    ]
+    for font_alias, font_path in font_candidates:
+        if font_path.exists():
+            pdfmetrics.registerFont(TTFont(font_alias, str(font_path)))
+            FONT_NAME = font_alias
+            FONT_NAME_BOLD = font_alias
+            logger.info("Unicode PDF font loaded from %s", font_path)
+            break
     else:
-        logger.warning("DejaVuSans font not found at %s", font_path)
+        logger.warning("No Unicode TTF font found for PDF generation")
 except Exception as exc:
-    logger.warning("Could not register DejaVuSans: %s", exc)
+    logger.warning("Could not register Unicode PDF font: %s", exc)
 
 
 class PDFReportService:
