@@ -12,14 +12,16 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from flask import Flask, jsonify
+from datetime import timedelta
 import logging
 
 from backend.utils import (
     FLASK_SECRET_KEY, FLASK_HOST, FLASK_PORT,
     TEMPLATE_FOLDER, STATIC_FOLDER,
-    MAX_FILE_SIZE, LOG_LEVEL, LOG_FORMAT
+    MAX_FILE_SIZE, LOG_LEVEL, LOG_FORMAT,
+    ensure_directories
 )
-from backend.routes import auth_bp, predict_bp, report_bp
+from backend.routes import auth_bp, history_bp, predict_bp, report_bp
 from backend.services import inference_service
 
 # Configure logging
@@ -37,11 +39,27 @@ app = Flask(
 # Configure
 app.config['SECRET_KEY'] = FLASK_SECRET_KEY
 app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
+app.config['SESSION_COOKIE_SECURE'] = True  # Ensure cookies are secure
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'None'  # Allow cross-origin requests
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)
+
+# Update session configuration for Hugging Face Spaces
+app.config['SESSION_COOKIE_SECURE'] = True  # Ensure cookies are secure
+app.config['SESSION_COOKIE_SAMESITE'] = 'None'  # Allow cross-origin requests
 
 # Register blueprints
 app.register_blueprint(auth_bp)
+app.register_blueprint(history_bp)
 app.register_blueprint(predict_bp)
 app.register_blueprint(report_bp)
+
+# Make sessions permanent
+@app.before_request
+def make_session_permanent():
+    """Make session permanent for all requests"""
+    from flask import session
+    session.permanent = True
 
 # Error handlers
 @app.errorhandler(401)
@@ -72,6 +90,7 @@ def internal_error(error):
 # Initialize models on startup (optional, can be lazy-loaded)
 def initialize_app():
     """Initialize application"""
+    ensure_directories()
     logger.info("=" * 60)
     logger.info("Dental Cavity Detection - Restructured Backend")
     logger.info("=" * 60)

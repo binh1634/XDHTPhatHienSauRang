@@ -315,10 +315,8 @@ function handlePredictionResult(data) {
         currentResultData.result_image_path = data.result_image_path || '';
         
         // Display patient info in modal
-        const shortPatientId = data.patient_id ? data.patient_id.toString().slice(0, 12) : '--';
-        const shortAnalysisId = data.analysis_id ? data.analysis_id.toString().slice(0, 12) : '--';
-        document.getElementById('result_patient_id').innerText = shortPatientId;
-        document.getElementById('result_analysis_id').innerText = shortAnalysisId;
+        document.getElementById('result_patient_id').innerText = data.patient_id || '--';
+        document.getElementById('result_analysis_id').innerText = data.analysis_id || '--';
         document.getElementById('result_patient').innerText = currentPatientData?.name || '--';
         document.getElementById('result_birth').innerText = currentPatientData?.birth_date || '--';
         const genderValue = currentPatientData?.gender || '';
@@ -354,6 +352,7 @@ function handlePredictionResult(data) {
         
         // Add to history
         addToHistory(data);
+        searchPatients(DOM.patientHistorySearchInput ? DOM.patientHistorySearchInput.value.trim() : '');
         
         // Show modal
         DOM.resultsModal.classList.add('show');
@@ -511,8 +510,8 @@ function renderPatientHistory(analyses) {
 
     const rows = analyses.map(a => {
         const date = a.created_at ? new Date(a.created_at).toLocaleString('vi-VN') : '--';
-        const reportUrl = a.report_url || (a.report_filename ? `/reports/${encodeURIComponent(a.report_filename)}` : null);
-        const reportUrlFromPath = !reportUrl && a.report_path ? `/reports/${encodeURIComponent(a.report_path.split(/[\\/]/).pop())}` : null;
+        const reportUrl = a.report_url || (a.report_filename ? `/api/reports/${encodeURIComponent(a.report_filename)}` : null);
+        const reportUrlFromPath = !reportUrl && a.report_path ? `/api/reports/${encodeURIComponent(a.report_path.split(/[\\/]/).pop())}` : null;
         const finalReportUrl = reportUrl || reportUrlFromPath;
         const link = finalReportUrl ? `<a href="${finalReportUrl}" target="_blank" style="color:#007bff;">Xem PDF</a>` : '--';
         const cavityCount = Number(a.cavities || 0);
@@ -574,6 +573,8 @@ function downloadReport() {
         result_image_path: currentResultData.result_image_path || '',
         original_image: currentOriginalImageBase64,
         result_image: currentResultData.result_image || '',
+        cavities: currentResultData.num_cavities || 0,
+        confidence_avg: currentResultData.confidence_avg || '',
         detections: currentResultData.detections || [],
         processing_time: currentResultData.processingTime || '--'
     };
@@ -603,6 +604,8 @@ function downloadReport() {
         document.body.removeChild(a);
 
         showToast('Phân tích PDF đã tải xuống thành công!', 'success');
+        loadPatientHistory(currentResultData.patient_id || '');
+        searchPatients(DOM.patientHistorySearchInput ? DOM.patientHistorySearchInput.value.trim() : '');
     })
     .catch(error => {
         console.error('Error downloading report:', error);

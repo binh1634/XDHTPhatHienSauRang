@@ -1,10 +1,9 @@
-"""
-PDF Report Generation routes
-"""
+"""PDF report generation routes."""
 
-from flask import Blueprint, request, jsonify, send_file
-from backend.services import PDFReportService
+from flask import Blueprint, request, jsonify, send_file, send_from_directory
+from backend.services import PDFReportService, storage_service
 from backend.routes.auth import api_login_required
+from backend.utils import REPORTS_FOLDER
 import logging
 
 logger = logging.getLogger(__name__)
@@ -39,13 +38,21 @@ def generate_report():
         
         logger.info("Generating PDF report")
         
-        # Generate PDF
-        pdf_buffer = PDFReportService.generate_report(data)
-        
+        # Generate and save PDF
+        pdf_buffer, report_filename, report_path = PDFReportService.generate_report(data)
+
+        analysis_id = data.get('analysis_id')
+        if analysis_id:
+            storage_service.update_analysis_report(
+                analysis_id=analysis_id,
+                report_filename=report_filename,
+                report_path=str(report_path)
+            )
+
         return send_file(
             pdf_buffer,
             as_attachment=True,
-            download_name="dental_report.pdf",
+            download_name=report_filename,
             mimetype="application/pdf"
         )
         
@@ -54,3 +61,9 @@ def generate_report():
         import traceback
         logger.error(traceback.format_exc())
         return jsonify({'error': f'Report generation failed: {str(e)}'}), 500
+
+
+@report_bp.route('/reports/<path:filename>', methods=['GET'])
+@api_login_required
+def get_report_file(filename):
+    return send_from_directory(str(REPORTS_FOLDER), filename, as_attachment=False)
