@@ -28,13 +28,25 @@ LABEL_BG = (244, 247, 251)
 TEXT_COLOR = (24, 39, 75)
 SUBTEXT_COLOR = (90, 103, 117)
 
-FONT_PATH = None
-for candidate in [
-    PROJECT_ROOT / "app" / "arial.ttf",
-    PROJECT_ROOT / "backend" / "fonts" / "DejaVuSans.ttf",
+FONT_PATH_REGULAR = None
+FONT_PATH_BOLD = None
+for regular_path, bold_path in [
+    (
+        PROJECT_ROOT / "backend" / "fonts" / "Tahoma.ttf",
+        PROJECT_ROOT / "backend" / "fonts" / "Tahoma-Bold.ttf",
+    ),
+    (
+        PROJECT_ROOT / "app" / "arial.ttf",
+        PROJECT_ROOT / "app" / "arial.ttf",
+    ),
+    (
+        PROJECT_ROOT / "backend" / "fonts" / "DejaVuSans.ttf",
+        PROJECT_ROOT / "backend" / "fonts" / "DejaVuSans.ttf",
+    ),
 ]:
-    if candidate.exists():
-        FONT_PATH = candidate
+    if regular_path.exists():
+        FONT_PATH_REGULAR = regular_path
+        FONT_PATH_BOLD = bold_path if bold_path.exists() else regular_path
         break
 
 
@@ -42,9 +54,10 @@ class PDFReportService:
     """Service for generating PDF reports with Pillow."""
 
     @staticmethod
-    def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-        if FONT_PATH is not None:
-            return ImageFont.truetype(str(FONT_PATH), size=size)
+    def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+        selected_path = FONT_PATH_BOLD if bold and FONT_PATH_BOLD is not None else FONT_PATH_REGULAR
+        if selected_path is not None:
+            return ImageFont.truetype(str(selected_path), size=size)
         return ImageFont.load_default()
 
     @staticmethod
@@ -98,14 +111,14 @@ class PDFReportService:
 
     @staticmethod
     def _draw_section_title(draw, text, x, y):
-        font = PDFReportService._font(28)
+        font = PDFReportService._font(28, bold=True)
         draw.text((x, y), text, font=font, fill=TEXT_COLOR)
         bbox = draw.textbbox((x, y), text, font=font)
         return bbox[3] + 18
 
     @staticmethod
     def _draw_table(draw, x, y, rows, label_width=250, value_width=520, row_height=42):
-        label_font = PDFReportService._font(18)
+        label_font = PDFReportService._font(18, bold=True)
         value_font = PDFReportService._font(18)
         table_width = label_width + value_width
 
@@ -123,7 +136,7 @@ class PDFReportService:
 
     @staticmethod
     def _draw_image_panel(page, draw, title, image, x, y, width=510, height=320):
-        title_font = PDFReportService._font(18)
+        title_font = PDFReportService._font(18, bold=True)
         draw.rectangle((x, y, x + width, y + 40), fill=LABEL_BG, outline=LINE_COLOR, width=1)
         draw.text((x + 10, y + 8), title, font=title_font, fill=TEXT_COLOR)
         draw.rectangle((x, y + 40, x + width, y + height), fill=(255, 255, 255), outline=LINE_COLOR, width=1)
@@ -155,7 +168,7 @@ class PDFReportService:
         page = Image.new("RGB", (PAGE_WIDTH, PAGE_HEIGHT), "white")
         draw = ImageDraw.Draw(page)
 
-        title_font = PDFReportService._font(44)
+        title_font = PDFReportService._font(44, bold=True)
         subtitle_font = PDFReportService._font(18)
         body_font = PDFReportService._font(19)
 

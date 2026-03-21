@@ -49,11 +49,24 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('📄 DOM Content Loaded');
     initializeEventListeners();
     setExamDate();
+    setupLogoutLink();
     // Disable upload area initially
     DOM.uploadAreaMain.style.opacity = '0.5';
     DOM.uploadAreaMain.style.pointerEvents = 'none';
     console.log('🚫 Upload area disabled initially');
 });
+
+function setupLogoutLink() {
+    const logoutLink = document.querySelector('.logout-link');
+    if (!logoutLink) return;
+
+    logoutLink.target = '_top';
+    logoutLink.rel = 'noopener noreferrer';
+
+    if (window.location.origin && window.location.origin.includes('.hf.space')) {
+        logoutLink.href = `${window.location.origin}/logout`;
+    }
+}
 
 function initializeEventListeners() {
     console.log('🎧 Setting up event listeners');
