@@ -1,88 +1,92 @@
 # Docker Quick Start
 
-Repo này đã được bổ sung bộ file Docker để người khác clone về và chạy bằng một lệnh.
+Repo nay da duoc bo sung Docker de nguoi khac clone ve va chay bang mot lenh.
 
-## Yêu cầu
+## Yeu cau
 
 - Docker Desktop
 
-Không cần cài Python, virtual environment hay tự cài dependencies.
+Khong can cai Python, virtual environment hay tu cai dependencies.
 
-## Chạy project
+## Chay project
 
-Tại thư mục gốc của repo, chạy:
+Tai thu muc goc cua repo, chay:
 
 ```bash
 docker compose up --build
 ```
 
-Sau đó mở:
+Sau do mo:
 
 ```text
 http://localhost:5000
 ```
 
-## Dữ liệu được giữ lại
+## Docker dang chay gi
 
-Docker được cấu hình để lưu dữ liệu phát sinh ra ngoài container:
+Container se:
+
+1. Build tu `python:3.10-slim`
+2. Cai `torch` va `torchvision` ban CPU-only
+3. Cai cac thu vien con lai trong `requirements.txt`
+4. Copy source code hien tai cua repo vao image
+5. Mo cong `5000`
+6. Chay ung dung bang:
+
+```bash
+python app.py
+```
+
+Docker se chay theo code dang co trong repo GitHub tai thoi diem nguoi dung clone ve, khong chay theo ban tren Hugging Face.
+
+## Vi sao ban Docker nay nhe hon
+
+Docker da duoc toi uu theo huong an toan cho may khong co GPU:
+
+- dung `torch` CPU-only thay vi keo ca cum `cuda` / `nvidia`
+- dung `opencv-python-headless` thay vi `opencv-python`
+
+Nho vay:
+
+- lan build dau nhe hon
+- it bi ket lau o buoc `exporting to image`
+- phu hop hon cho may hoc tap va may khong co GPU
+
+## Du lieu duoc giu lai
+
+Docker duoc cau hinh de luu du lieu phat sinh ra ngoai container:
 
 - `docker_data/backend_uploads`
 - `docker_data/backend_reports`
 - `docker_data/backend_storage`
 - `docker_data/app_uploads`
 
-Vì vậy upload, lịch sử và báo cáo vẫn còn sau khi restart container.
+Vi vay upload, lich su va bao cao van con sau khi restart container.
 
-## Docker đang chạy gì
+## Lenh huu ich
 
-Container sẽ:
-
-1. Build từ `python:3.10-slim`
-2. Cài toàn bộ thư viện trong `requirements.txt`
-3. Copy source code hiện tại của repo vào image
-4. Mở cổng `5000`
-5. Chạy ứng dụng bằng:
-
-```bash
-python app.py
-```
-
-Điều này có nghĩa là Docker sẽ chạy theo code đang có trong repo GitHub tại thời điểm người dùng clone về, không chạy theo bản trên Hugging Face.
-
-## Lệnh hữu ích
-
-Chạy nền:
+Chay nen:
 
 ```bash
 docker compose up --build -d
 ```
 
-Dừng container:
+Dung container:
 
 ```bash
 docker compose down
 ```
 
-Build lại sau khi sửa code:
+Build lai sau khi sua code:
 
 ```bash
 docker compose down
 docker compose up --build
 ```
 
-## File quan trọng
+## File quan trong
 
 - `Dockerfile`
 - `docker-compose.yml`
 - `.dockerignore`
 - `README_DOCKER.md`
-
-## Gợi ý khi push GitHub
-
-Nên commit các file sau:
-
-```bash
-git add Dockerfile docker-compose.yml .dockerignore .gitignore README_DOCKER.md
-git commit -m "Add Docker setup for one-command local run"
-git push origin main
-```
