@@ -1,6 +1,6 @@
-"""PDF report generation routes."""
+"""Report generation routes."""
 
-from flask import Blueprint, request, jsonify, send_file, send_from_directory
+from flask import Blueprint, request, jsonify, send_from_directory
 from backend.services import PDFReportService, storage_service
 from backend.routes.auth import api_login_required
 from backend.utils import REPORTS_FOLDER
@@ -15,7 +15,7 @@ report_bp = Blueprint('report', __name__, url_prefix='/api')
 @api_login_required
 def generate_report():
     """
-    Generate PDF report
+    Generate printable HTML report
     
     Expects JSON with:
         - name: Patient name
@@ -36,10 +36,10 @@ def generate_report():
         if not data:
             return jsonify({'error': 'No data provided'}), 400
         
-        logger.info("Generating PDF report")
+        logger.info("Generating report")
         
-        # Generate and save PDF
-        pdf_buffer, report_filename, report_path = PDFReportService.generate_report(data)
+        # Generate and save HTML report
+        report_filename, report_path = PDFReportService.generate_report(data)
 
         analysis_id = data.get('analysis_id')
         if analysis_id:
@@ -49,12 +49,11 @@ def generate_report():
                 report_path=str(report_path)
             )
 
-        return send_file(
-            pdf_buffer,
-            as_attachment=True,
-            download_name=report_filename,
-            mimetype="application/pdf"
-        )
+        return jsonify({
+            'success': True,
+            'report_filename': report_filename,
+            'report_url': f"/api/reports/{report_filename}"
+        })
         
     except Exception as e:
         logger.error(f"Error generating report: {e}")

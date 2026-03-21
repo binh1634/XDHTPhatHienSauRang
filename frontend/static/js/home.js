@@ -538,7 +538,7 @@ function renderPatientHistory(analyses) {
         const reportUrl = a.report_url || (a.report_filename ? `/api/reports/${encodeURIComponent(a.report_filename)}` : null);
         const reportUrlFromPath = !reportUrl && a.report_path ? `/api/reports/${encodeURIComponent(a.report_path.split(/[\\/]/).pop())}` : null;
         const finalReportUrl = reportUrl || reportUrlFromPath;
-        const link = finalReportUrl ? `<a href="${finalReportUrl}" target="_blank" style="color:#007bff;">Xem PDF</a>` : '--';
+        const link = finalReportUrl ? `<a href="${finalReportUrl}" target="_blank" style="color:#007bff;">Xem báo cáo</a>` : '--';
         const cavityCount = Number(a.cavities || 0);
         const highlightColor = cavityCount > 0 ? 'rgba(255, 90, 90, 0.1)' : 'rgba(90, 255, 90, 0.1)';
         return `
@@ -612,29 +612,24 @@ function downloadReport() {
         body: JSON.stringify(reportData)
     })
     .then(response => {
-        if (!response.ok) {
-            throw new Error('Không thể tạo phân tích PDF');
-        }
-        return response.blob();
+        return response.json().then(data => {
+            if (!response.ok || !data.success) {
+                throw new Error(data.error || 'Không thể tạo báo cáo');
+            }
+            return data;
+        });
     })
-    .then(blob => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = url;
-        a.download = 'dental_report.pdf';
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-
-        showToast('Phân tích PDF đã tải xuống thành công!', 'success');
+    .then(data => {
+        if (data.report_url) {
+            window.open(data.report_url, '_blank', 'noopener,noreferrer');
+        }
+        showToast('Báo cáo đã được tạo. Bạn có thể in hoặc lưu PDF từ trang báo cáo.', 'success');
         loadPatientHistory(currentResultData.patient_id || '');
         searchPatients(DOM.patientHistorySearchInput ? DOM.patientHistorySearchInput.value.trim() : '');
     })
     .catch(error => {
         console.error('Error downloading report:', error);
-        showToast('Lỗi khi tải phân tích: ' + error.message, 'error');
+        showToast('Lỗi khi tạo báo cáo: ' + error.message, 'error');
     });
 }
 
