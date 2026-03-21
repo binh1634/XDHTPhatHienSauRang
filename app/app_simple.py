@@ -3,7 +3,7 @@ Flask backend for dental cavity detection web application
 Simple version without heavy dependencies
 """
 
-from flask import Flask, render_template, request, jsonify, send_file, make_response, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, make_response, session, redirect, url_for
 from functools import wraps
 import sys
 import os
@@ -25,6 +25,10 @@ from io import BytesIO
 # Make sure backend modules are importable (for restructured project layout)
 PROJECT_ROOT = Path(__file__).parent.parent.resolve()
 sys.path.insert(0, str(PROJECT_ROOT))
+
+from backend.services.pdf_service import PDFReportService
+from backend.services.storage_service import storage_service
+from backend.utils import REPORTS_FOLDER
 
 # Font for Vietnamese support
 try:
@@ -441,10 +445,50 @@ def predict():
         ret, buffer = cv2.imencode('.jpg', output_image)
         image_base64 = base64.b64encode(buffer).decode('utf-8')
     
+        patient_payload = {
+            'name': request.form.get('patient_name', ''),
+            'birth_date': request.form.get('patient_birth_date', ''),
+            'age': request.form.get('patient_age', ''),
+            'gender': request.form.get('patient_gender', ''),
+            'phone': request.form.get('patient_phone', ''),
+            'address': request.form.get('patient_address', '')
+        }
+
+        patient_record = storage_service.create_or_get_patient(patient_payload)
+        confidence_values = [float(det.get('confidence', 0.0)) for det in detections]
+        confidence_avg = round((sum(confidence_values) / len(confidence_values)) * 100, 2) if confidence_values else 0.0
+        analysis_record = storage_service.create_analysis({
+            'patient_id': patient_record.get('patient_id', ''),
+            'patient_name': patient_record.get('name', ''),
+            'birth_date': patient_record.get('birth_date', ''),
+            'gender': patient_record.get('gender', ''),
+            'phone': patient_record.get('phone', ''),
+            'address': patient_record.get('address', ''),
+            'exam_date': request.form.get('exam_date', ''),
+            'filename': filename,
+            'mode': mode,
+            'cavities': len(detections),
+            'confidence_avg': confidence_avg,
+            'detections': [
+                {
+                    'id': i,
+                    'bbox': list(map(int, det['bbox'])),
+                    'confidence': float(det.get('confidence', 0.0))
+                }
+                for i, det in enumerate(detections)
+            ],
+            'segmentations_count': len(segmentations),
+            'original_image_path': filepath,
+            'result_image_path': result_filepath
+        })
+
         # Prepare response
         response_data = {
             'success': True,
+            'patient_id': patient_record.get('patient_id', ''),
+            'analysis_id': analysis_record.get('analysis_id', ''),
             'num_cavities': len(detections),
+            'confidence_avg': confidence_avg,
             'detections': [
                 {
                     'id': i,
@@ -459,13 +503,7 @@ def predict():
             'original_image': f"data:image/jpeg;base64,{base64.b64encode(cv2.imencode('.jpg', original)[1]).decode('utf-8')}",
             'original_image_path': filepath,
             'result_image_path': result_filepath,
-            'patient_data': {
-                'name': request.form.get('patient_name', ''),
-                'age': request.form.get('patient_age', ''),
-                'gender': request.form.get('patient_gender', ''),
-                'phone': request.form.get('patient_phone', ''),
-                'address': request.form.get('patient_address', '')
-            },
+            'patient_data': patient_record,
             'timestamp': datetime.now().isoformat()
         }
     
@@ -540,6 +578,28 @@ def internal_error(error):
     return jsonify({'error': 'Internal server error'}), 500
 
 
+@app.route('/api/patients', methods=['GET'])
+@api_login_required
+def list_patients():
+    return jsonify({'patients': storage_service.list_patients()})
+
+
+@app.route('/api/patients/<patient_id>', methods=['GET'])
+@api_login_required
+def get_patient(patient_id):
+    patient = storage_service.get_patient(patient_id)
+    if patient is None:
+        return jsonify({'error': 'Patient not found'}), 404
+    return jsonify(patient)
+
+
+@app.route('/api/analyses', methods=['GET'])
+@api_login_required
+def list_analyses():
+    patient_id = request.args.get('patient_id')
+    return jsonify({'analyses': storage_service.list_analyses(patient_id=patient_id)})
+
+
 @app.route('/api/generate_report', methods=['POST'])
 @api_login_required
 def generate_report():
@@ -547,6 +607,21 @@ def generate_report():
         data = request.get_json()
         if not data:
             return jsonify({'error': 'No data provided'}), 400
+
+        report_filename, report_path = PDFReportService.generate_report(data)
+        analysis_id = data.get('analysis_id')
+        if analysis_id:
+            storage_service.update_analysis_report(
+                analysis_id=analysis_id,
+                report_filename=report_filename,
+                report_path=str(report_path)
+            )
+
+        return jsonify({
+            'success': True,
+            'report_filename': report_filename,
+            'report_url': f"/api/reports/{report_filename}"
+        })
         
         print("DEBUG: Received report data:", data)
         print("DEBUG: Current working directory:", os.getcwd())
@@ -865,6 +940,41 @@ def generate_report():
     except Exception as e:
         print("PDF ERROR:", e)
         return {"error": "Không thể tạo báo cáo PDF"}, 500
+
+
+@app.route('/api/generate_report_html', methods=['POST'])
+@api_login_required
+def generate_report_html():
+    """Generate printable HTML report to match the Hugging Face flow."""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+
+        report_filename, report_path = PDFReportService.generate_report(data)
+        analysis_id = data.get('analysis_id')
+        if analysis_id:
+            storage_service.update_analysis_report(
+                analysis_id=analysis_id,
+                report_filename=report_filename,
+                report_path=str(report_path)
+            )
+        logger.info("Generated local HTML report at %s", report_path)
+
+        return jsonify({
+            'success': True,
+            'report_filename': report_filename,
+            'report_url': f"/api/reports/{report_filename}"
+        })
+    except Exception as e:
+        logger.exception("Failed to generate local HTML report")
+        return jsonify({'error': f'KhÃ´ng thá»ƒ táº¡o bÃ¡o cÃ¡o: {str(e)}'}), 500
+
+
+@app.route('/api/reports/<path:filename>', methods=['GET'])
+@api_login_required
+def get_report_file(filename):
+    return send_from_directory(str(REPORTS_FOLDER), filename, as_attachment=False)
 
 
 if __name__ == '__main__':

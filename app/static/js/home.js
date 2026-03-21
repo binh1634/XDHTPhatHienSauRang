@@ -382,6 +382,69 @@ function downloadReport() {
     showToast('Báng cáo đã tải xuống', 'success');
 }
 
+function createHtmlReport(autoPrint = false) {
+    if (!currentResultData) return;
+
+    const reportData = {
+        name: DOM.patientName.value || 'N/A',
+        birth_date: '',
+        gender: '',
+        phone: '',
+        address: '',
+        patient_data: {
+            name: DOM.patientName.value || 'N/A',
+            birth_date: '',
+            gender: '',
+            phone: '',
+            address: ''
+        },
+        exam_date: DOM.examDate.value,
+        original_image: DOM.modalOriginalImage.src || '',
+        result_image: DOM.modalResultImage.src || '',
+        original_image_path: currentResultData.original_image_path || '',
+        result_image_path: currentResultData.result_image_path || '',
+        cavities: currentResultData.num_cavities || 0,
+        confidence_avg: (DOM.modalAvgConfidence.textContent || '').replace('%', ''),
+        processing_time: (DOM.modalProcessingTime.textContent || '').replace('ms', '').trim(),
+        detections: currentResultData.detections || []
+    };
+
+    fetch('/api/generate_report_html', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(reportData)
+    })
+    .then(response => response.json().then(data => {
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || 'Khong the tao bao cao');
+        }
+        return data;
+    }))
+    .then(data => {
+        const reportWindow = window.open(data.report_url, '_blank');
+        if (reportWindow && autoPrint) {
+            reportWindow.addEventListener('load', () => {
+                reportWindow.print();
+            });
+        }
+        showToast('Bao cao da duoc tao. Ban co the xem, in hoac luu PDF tu trang bao cao.', 'success');
+    })
+    .catch(error => {
+        console.error('Error generating HTML report:', error);
+        showToast(`Loi khi tao bao cao: ${error.message}`, 'error');
+    });
+}
+
+printReport = function() {
+    createHtmlReport(true);
+};
+
+downloadReport = function() {
+    createHtmlReport(false);
+};
+
 // ============================================================
 // UI HELPERS
 // ============================================================

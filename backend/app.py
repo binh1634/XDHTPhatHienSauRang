@@ -19,7 +19,7 @@ from backend.utils import (
     FLASK_SECRET_KEY, FLASK_HOST, FLASK_PORT,
     TEMPLATE_FOLDER, STATIC_FOLDER,
     MAX_FILE_SIZE, LOG_LEVEL, LOG_FORMAT,
-    ensure_directories
+    IS_HF_SPACES, ensure_directories
 )
 from backend.routes import auth_bp, history_bp, predict_bp, report_bp
 from backend.services import inference_service
@@ -39,14 +39,10 @@ app = Flask(
 # Configure
 app.config['SECRET_KEY'] = FLASK_SECRET_KEY
 app.config['MAX_CONTENT_LENGTH'] = MAX_FILE_SIZE
-app.config['SESSION_COOKIE_SECURE'] = True  # Ensure cookies are secure
+app.config['SESSION_COOKIE_SECURE'] = IS_HF_SPACES
 app.config['SESSION_COOKIE_HTTPONLY'] = True
-app.config['SESSION_COOKIE_SAMESITE'] = 'None'  # Allow cross-origin requests
+app.config['SESSION_COOKIE_SAMESITE'] = 'None' if IS_HF_SPACES else 'Lax'
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=1)
-
-# Update session configuration for Hugging Face Spaces
-app.config['SESSION_COOKIE_SECURE'] = True  # Ensure cookies are secure
-app.config['SESSION_COOKIE_SAMESITE'] = 'None'  # Allow cross-origin requests
 
 # Register blueprints
 app.register_blueprint(auth_bp)

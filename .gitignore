@@ -125,6 +125,9 @@ Thumbs.db
 # Upload files (images, results)
 app/uploads/
 app/reports/
+backend/uploads/
+backend/reports/
+backend/storage/
 data/raw/
 data/processed/images/
 data/processed/labels/
@@ -138,6 +141,16 @@ models/*.pth
 # Logs
 *.log
 logs/
+
+# Docker runtime data
+docker_data/backend_uploads/*
+docker_data/backend_reports/*
+docker_data/backend_storage/*
+docker_data/app_uploads/*
+!docker_data/backend_uploads/.gitkeep
+!docker_data/backend_reports/.gitkeep
+!docker_data/backend_storage/.gitkeep
+!docker_data/app_uploads/.gitkeep
 
 # Temporary files
 *.tmp
