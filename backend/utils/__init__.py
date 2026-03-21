@@ -7,6 +7,7 @@ from .config import (
     REPORTS_FOLDER, STORAGE_FOLDER,
     YOLO_WEIGHTS, UNET_WEIGHTS, DEVICE,
     FLASK_SECRET_KEY, FLASK_HOST, FLASK_PORT,
+    IS_HF_SPACES,
     LOG_LEVEL, LOG_FORMAT,
     ensure_directories
 )
@@ -21,6 +22,7 @@ __all__ = [
     'REPORTS_FOLDER', 'STORAGE_FOLDER',
     'YOLO_WEIGHTS', 'UNET_WEIGHTS', 'DEVICE',
     'FLASK_SECRET_KEY', 'FLASK_HOST', 'FLASK_PORT',
+    'IS_HF_SPACES',
     'LOG_LEVEL', 'LOG_FORMAT',
     'ensure_directories',
     'allowed_file', 'normalize_image', 'denormalize_image'
