@@ -5,7 +5,6 @@ PDF Report Generation Service
 from __future__ import annotations
 
 import base64
-import textwrap
 import unicodedata
 from datetime import datetime
 from io import BytesIO
@@ -128,10 +127,8 @@ class PDFReportService:
         for index, (label, value) in enumerate(rows):
             top = y + index * row_height
             bottom = top + row_height
-
             draw.rectangle((x, top, x + label_width, bottom), fill=LABEL_BG, outline=LINE_COLOR, width=1)
             draw.rectangle((x + label_width, top, x + table_width, bottom), fill=(255, 255, 255), outline=LINE_COLOR, width=1)
-
             draw.text((x + 10, top + 9), label, font=label_font, fill=TEXT_COLOR)
             draw.text((x + label_width + 10, top + 9), value, font=value_font, fill=(0, 0, 0))
 
@@ -153,7 +150,6 @@ class PDFReportService:
         inner_height = height - 64
         resized = image.copy()
         resized.thumbnail((inner_width, inner_height))
-
         paste_x = x + 12 + (inner_width - resized.width) // 2
         paste_y = y + 52 + (inner_height - resized.height) // 2
         page.paste(resized, (paste_x, paste_y))
@@ -176,40 +172,35 @@ class PDFReportService:
         body_font = PDFReportService._font(19)
 
         y = MARGIN_Y
-        draw.text((MARGIN_X, y), "BÁO CÁO PHÂN TÍCH SÂU RĂNG", font=title_font, fill=(0, 0, 0))
+        draw.text((MARGIN_X, y), "BAO CAO PHAN TICH SAU RANG", font=title_font, fill=(0, 0, 0))
         y += 64
-        draw.text(
-            (MARGIN_X, y),
-            f"Ngày tạo: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
-            font=subtitle_font,
-            fill=SUBTEXT_COLOR
-        )
+        draw.text((MARGIN_X, y), f"Ngay tao: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}", font=subtitle_font, fill=SUBTEXT_COLOR)
         y += 70
 
-        y = PDFReportService._draw_section_title(draw, "Thông Tin Bệnh Nhân", MARGIN_X, y)
+        y = PDFReportService._draw_section_title(draw, "Thong Tin Benh Nhan", MARGIN_X, y)
 
         patient_data = report_data.get("patient_data") or {}
         patient_rows = [
-            ("Mã bệnh nhân", PDFReportService._safe(report_data.get("patient_id"))),
-            ("Mã phân tích", PDFReportService._safe(report_data.get("analysis_id"))),
-            ("Họ tên", PDFReportService._safe(report_data.get("name") or patient_data.get("name"))),
-            ("Ngày sinh", PDFReportService._safe(report_data.get("birth_date") or patient_data.get("birth_date"))),
-            ("Giới tính", PDFReportService._safe(report_data.get("gender") or patient_data.get("gender"))),
-            ("Số điện thoại", PDFReportService._safe(report_data.get("phone") or patient_data.get("phone"))),
-            ("Địa chỉ", PDFReportService._safe(report_data.get("address") or patient_data.get("address"))),
-            ("Ngày khám", PDFReportService._safe(report_data.get("exam_date"))),
+            ("Ma benh nhan", PDFReportService._safe(report_data.get("patient_id"))),
+            ("Ma phan tich", PDFReportService._safe(report_data.get("analysis_id"))),
+            ("Ho ten", PDFReportService._safe(report_data.get("name") or patient_data.get("name"))),
+            ("Ngay sinh", PDFReportService._safe(report_data.get("birth_date") or patient_data.get("birth_date"))),
+            ("Gioi tinh", PDFReportService._safe(report_data.get("gender") or patient_data.get("gender"))),
+            ("So dien thoai", PDFReportService._safe(report_data.get("phone") or patient_data.get("phone"))),
+            ("Dia chi", PDFReportService._safe(report_data.get("address") or patient_data.get("address"))),
+            ("Ngay kham", PDFReportService._safe(report_data.get("exam_date"))),
         ]
         y = PDFReportService._draw_table(draw, MARGIN_X, y, patient_rows)
         y += 34
 
-        y = PDFReportService._draw_section_title(draw, "Hình Ảnh", MARGIN_X, y)
+        y = PDFReportService._draw_section_title(draw, "Hinh Anh", MARGIN_X, y)
         original_image = PDFReportService._decode_image(report_data.get("original_image") or report_data.get("original_image_path"))
         result_image = PDFReportService._decode_image(report_data.get("result_image") or report_data.get("result_image_path"))
-        PDFReportService._draw_image_panel(page, draw, "Ảnh gốc", original_image, MARGIN_X, y)
-        PDFReportService._draw_image_panel(page, draw, "Kết quả phân tích", result_image, MARGIN_X + 540, y)
+        PDFReportService._draw_image_panel(page, draw, "Anh goc", original_image, MARGIN_X, y)
+        PDFReportService._draw_image_panel(page, draw, "Ket qua phan tich", result_image, MARGIN_X + 540, y)
         y += 350
 
-        y = PDFReportService._draw_section_title(draw, "Thống Kê", MARGIN_X, y)
+        y = PDFReportService._draw_section_title(draw, "Thong Ke", MARGIN_X, y)
         detections = report_data.get("detections") or []
         confidence_avg = report_data.get("confidence_avg")
         if confidence_avg in (None, "", "--"):
@@ -221,58 +212,53 @@ class PDFReportService:
             else:
                 confidence_avg = 0
         stats_rows = [
-            ("Số sâu phát hiện", str(report_data.get("cavities", len(detections)))),
-            ("Độ tin cậy trung bình", f"{confidence_avg}%"),
-            ("Thời gian xử lý", f"{PDFReportService._safe(report_data.get('processing_time'))} ms"),
+            ("So sau phat hien", str(report_data.get("cavities", len(detections)))),
+            ("Do tin cay trung binh", f"{confidence_avg}%"),
+            ("Thoi gian xu ly", f"{PDFReportService._safe(report_data.get('processing_time'))} ms"),
         ]
         y = PDFReportService._draw_table(draw, MARGIN_X, y, stats_rows, label_width=320, value_width=250)
         y += 30
 
-        y = PDFReportService._draw_section_title(draw, "Chi Tiết Phát Hiện", MARGIN_X, y)
+        y = PDFReportService._draw_section_title(draw, "Chi Tiet Phat Hien", MARGIN_X, y)
         if detections:
             for index, det in enumerate(detections, start=1):
                 bbox = det.get("bbox", [])
-                bbox_text = f"Sâu #{index}: Vị trí {bbox}"
+                bbox_text = f"Sau #{index}: Vi tri {bbox}"
                 confidence = float(det.get("confidence", 0))
                 if confidence <= 1:
                     confidence *= 100
-                line = f"{bbox_text} | Độ tin cậy: {round(confidence, 1)}%"
+                line = f"{bbox_text} | Do tin cay: {round(confidence, 1)}%"
                 draw.text((MARGIN_X, y), line, font=body_font, fill=(0, 0, 0))
                 y += 28
         else:
-            draw.text((MARGIN_X, y), "Không phát hiện vùng sâu răng nghi ngờ.", font=body_font, fill=SUBTEXT_COLOR)
+            draw.text((MARGIN_X, y), "Khong phat hien vung sau rang nghi ngo.", font=body_font, fill=SUBTEXT_COLOR)
             y += 28
 
         y += 16
-        y = PDFReportService._draw_section_title(draw, "Khuyến Cáo", MARGIN_X, y)
+        y = PDFReportService._draw_section_title(draw, "Khuyen Cao", MARGIN_X, y)
         recommendations = [
-            "- Thực hiện kiểm tra và điều trị sớm nếu có triệu chứng nghi ngờ.",
-            "- Vệ sinh răng miệng sạch sẽ hằng ngày và dùng chỉ nha khoa đều đặn.",
-            "- Hạn chế đồ ăn, đồ uống chứa nhiều đường.",
-            "- Tái khám định kỳ 3-6 tháng hoặc theo chỉ định của bác sĩ.",
+            "- Thuc hien kiem tra va dieu tri som neu co trieu chung nghi ngo.",
+            "- Ve sinh rang mieng sach se hang ngay va dung chi nha khoa deu dan.",
+            "- Han che do an, do uong chua nhieu duong.",
+            "- Tai kham dinh ky 3-6 thang hoac theo chi dinh cua bac si.",
         ]
         for recommendation in recommendations:
             draw.text((MARGIN_X, y), recommendation, font=body_font, fill=(0, 0, 0))
             y += 30
 
         y += 12
-        y = PDFReportService._draw_section_title(draw, "Kết Luận", MARGIN_X, y)
+        y = PDFReportService._draw_section_title(draw, "Ket Luan", MARGIN_X, y)
         cavities = int(report_data.get("cavities", len(detections) or 0))
         if cavities == 0:
-            conclusion = "Không phát hiện sâu răng. Khuyến nghị duy trì chế độ chăm sóc răng miệng hiện tại."
+            conclusion = "Khong phat hien sau rang. Khuyen nghi duy tri che do cham soc rang mieng hien tai."
         elif cavities < 3:
-            conclusion = f"Phát hiện {cavities} vị trí nghi ngờ sâu răng. Nên theo dõi và điều trị sớm."
+            conclusion = f"Phat hien {cavities} vi tri nghi ngo sau rang. Nen theo doi va dieu tri som."
         else:
-            conclusion = f"Phát hiện {cavities} vị trí sâu răng nghi ngờ. Khuyến nghị thăm khám chuyên khoa sớm."
+            conclusion = f"Phat hien {cavities} vi tri sau rang nghi ngo. Khuyen nghi tham kham chuyen khoa som."
         y = PDFReportService._draw_multiline(draw, conclusion, (MARGIN_X, y), body_font, (0, 0, 0), PAGE_WIDTH - 2 * MARGIN_X)
 
         footer_font = PDFReportService._font(14)
-        draw.text(
-            (MARGIN_X, PAGE_HEIGHT - 42),
-            f"DentalCare Pro - {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
-            font=footer_font,
-            fill=SUBTEXT_COLOR
-        )
+        draw.text((MARGIN_X, PAGE_HEIGHT - 42), f"DentalCare Pro - {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}", font=footer_font, fill=SUBTEXT_COLOR)
 
         buffer = BytesIO()
         page.save(buffer, format="PDF", resolution=150.0)
