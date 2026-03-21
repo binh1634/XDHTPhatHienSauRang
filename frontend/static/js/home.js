@@ -62,10 +62,22 @@ function setupLogoutLink() {
 
     logoutLink.target = '_top';
     logoutLink.rel = 'noopener noreferrer';
+    logoutLink.addEventListener('click', function(event) {
+        if (window.location.origin && window.location.origin.includes('.hf.space')) {
+            this.href = `${window.location.origin}/logout`;
+            return;
+        }
 
-    if (window.location.origin && window.location.origin.includes('.hf.space')) {
-        logoutLink.href = `${window.location.origin}/logout`;
-    }
+        try {
+            const frameOrigin = window.location.origin;
+            if (frameOrigin && frameOrigin.includes('.hf.space')) {
+                event.preventDefault();
+                window.open(`${frameOrigin}/logout`, '_top');
+            }
+        } catch (error) {
+            // Ignore cross-origin issues in the Hugging Face embed shell.
+        }
+    });
 }
 
 function initializeEventListeners() {

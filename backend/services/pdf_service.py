@@ -67,7 +67,10 @@ class PDFReportService:
         text = str(value).strip()
         if not text:
             return fallback
-        return unicodedata.normalize("NFC", text)
+        normalized = unicodedata.normalize("NFD", text)
+        ascii_text = "".join(ch for ch in normalized if unicodedata.category(ch) != "Mn")
+        replacements = {"đ": "d", "Đ": "D"}
+        return "".join(replacements.get(ch, ch) for ch in ascii_text)
 
     @staticmethod
     def _decode_image(image_value: str | None) -> Image.Image | None:
