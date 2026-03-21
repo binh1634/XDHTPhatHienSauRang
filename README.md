@@ -8,7 +8,8 @@
 Ứng dụng web **AI-powered** phát hiện và phân khúc sâu răng từ ảnh X-quang sử dụng **YOLOv8 + UNet**.
 
 > 🔍 **Tính năng**: Phát hiện vị trí sâu, xác định ranh giới chi tiết, xử lý ảnh tự động, API REST
-
+Link sever Hệ thống chuẩn đoán sâu răng từ ảnh X-quang:
+> https://huggingface.co/spaces/KhanhBinh/Dental-Cavity-Detection
 ---
 
 ## 📋 Mục Lục
