@@ -157,6 +157,24 @@
             text-align: center;
         }
 
+        .embed-warning {
+            display: none;
+            background: #fff6dd;
+            color: #7a5a00;
+            border: 1px solid #f1d27a;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .embed-warning a {
+            color: #6b4fe0;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
         .info-title {
             color: #666;
             font-size: 13px;
@@ -245,6 +263,12 @@
         </div>
         {% endif %}
 
+        <div class="embed-warning" id="embedWarning">
+            Trinh duyet co the chan session khi Space dang mo trong trang Hugging Face.
+            Hay dang nhap de mo ung dung truc tiep tren tab rieng:
+            <a href="/" id="directSpaceLink" target="_top" rel="noopener noreferrer">Mo Space truc tiep</a>
+        </div>
+
         <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
             <div class="form-group">
                 <label for="username">
@@ -256,7 +280,6 @@
                     name="username" 
                     placeholder="Nhập tên đăng nhập"
                     required
-                    autofocus
                 >
             </div>
 
@@ -277,6 +300,28 @@
                 <i class="fas fa-sign-in-alt"></i> Đăng Nhập
             </button>
         </form>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const loginForm = document.getElementById('loginForm');
+                const embedWarning = document.getElementById('embedWarning');
+                const directSpaceLink = document.getElementById('directSpaceLink');
+                const isEmbedded = window.self !== window.top;
+
+                if (isEmbedded) {
+                    loginForm.setAttribute('target', '_top');
+                    embedWarning.style.display = 'block';
+                    directSpaceLink.href = window.location.href;
+                } else {
+                    setTimeout(function() {
+                        const usernameInput = document.getElementById('username');
+                        if (usernameInput) {
+                            usernameInput.focus();
+                        }
+                    }, 100);
+                }
+            });
+        </script>
 
         <div class="info-section">
             <div class="info-title">📋 Thông Tin Đăng Nhập Demo</div>
