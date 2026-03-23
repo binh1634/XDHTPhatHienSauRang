@@ -1,0 +1,17 @@
+﻿.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+backend/uploads/
+backend/reports/
+backend/storage/
+docker_data/*
+!docker_data/uploads/
+!docker_data/reports/
+!docker_data/storage/
+!docker_data/uploads/.gitkeep
+!docker_data/reports/.gitkeep
+!docker_data/storage/.gitkeep

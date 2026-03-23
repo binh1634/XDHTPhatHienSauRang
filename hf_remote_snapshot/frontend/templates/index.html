@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Phát Hiện Sâu Răng - Dental Cavity Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-tooth"></i>
+                    <span>Dental Cavity Detection</span>
+                </div>
+                <div class="header-info">
+                    <span class="device-info">
+                        <i class="fas fa-gpu"></i> Device: <span id="device">CPU</span>
+                    </span>
+                    <span class="model-status" id="modelStatus">
+                        <i class="fas fa-circle-notch"></i> Checking...
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Model Introduction Section -->
+        <section class="model-intro-section">
+            <div class="model-intro-content">
+                <h2>Giới thiệu về Mô hình</h2>
+                <p>Hệ thống phát hiện sâu răng sử dụng hai mô hình học sâu tiên tiến để phân tích ảnh X-quang:</p>
+                <div class="model-cards">
+                    <div class="model-card">
+                        <i class="fas fa-search"></i>
+                        <h3>YOLO (You Only Look Once)</h3>
+                        <p>Mô hình phát hiện đối tượng nhanh chóng và chính xác, được sử dụng để xác định vị trí các răng và phát hiện các vùng nghi ngờ sâu răng trong ảnh X-quang.</p>
+                    </div>
+                    <div class="model-card">
+                        <i class="fas fa-cut"></i>
+                        <h3>UNet</h3>
+                        <p>Mô hình phân đoạn hình ảnh chuyên sâu, được sử dụng để phân tích chi tiết và xác định chính xác các khu vực bị sâu răng, cung cấp kết quả phân đoạn pixel-level.</p>
+                    </div>
+                </div>
+                <p>Các mô hình này được huấn luyện trên tập dữ liệu lớn các ảnh X-quang răng miệng để đạt độ chính xác cao và hỗ trợ chẩn đoán y tế hiệu quả.</p>
+            </div>
+        </section>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-content">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h2>Upload X-ray Image</h2>
+                        <p>Drag and drop your X-ray image here or click to browse</p>
+                        <input type="file" id="fileInput" accept="image/*" hidden>
+                    </div>
+                </div>
+                <div class="upload-controls">
+                    <div class="patient-select">
+                        <label for="patientSelect">Select Patient:</label>
+                        <select id="patientSelect">
+                            <option value="">-- Select Existing Patient --</option>
+                        </select>
+                        <button class="btn btn-secondary" id="newPatientBtn">
+                            <i class="fas fa-plus"></i> New Patient
+                        </button>
+                    </div>
+                    <button class="btn btn-primary" id="browseBtn">
+                        <i class="fas fa-folder-open"></i> Browse Files
+                    </button>
+                </div>
+            </section>
+
+            <!-- Image Preview and Results -->
+            <section class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-container">
+                    <!-- Original Image -->
+                    <div class="image-panel">
+                        <h3>Original Image</h3>
+                        <div class="image-wrapper">
+                            <img id="originalImage" src="" alt="Original X-ray">
+                        </div>
+                    </div>
+
+                    <!-- Result Image -->
+                    <div class="image-panel">
+                        <h3>Detection Result</h3>
+                        <div class="image-wrapper">
+                            <img id="resultImage" src="" alt="Detection Result">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Patient Information -->
+                <div class="patient-info" id="patientInfo" style="display: none;">
+                    <h3>Selected Patient Information</h3>
+                    <div class="patient-details">
+                        <div class="patient-field">
+                            <label>Name:</label>
+                            <span id="patientName">--</span>
+                        </div>
+                        <div class="patient-field">
+                            <label>Age:</label>
+                            <span id="patientAge">--</span>
+                        </div>
+                        <div class="patient-field">
+                            <label>Gender:</label>
+                            <span id="patientGender">--</span>
+                        </div>
+                        <div class="patient-field">
+                            <label>Phone:</label>
+                            <span id="patientPhone">--</span>
+                        </div>
+                        <div class="patient-field">
+                            <label>Address:</label>
+                            <span id="patientAddress">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Statistics -->
+                <div class="statistics">
+                    <div class="stat-card">
+                        <h4>Detected Cavities</h4>
+                        <p class="stat-value" id="cavityCount">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Confidence Score</h4>
+                        <p class="stat-value" id="confidenceScore">--</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4>Processing Time</h4>
+                        <p class="stat-value" id="processingTime">--</p>
+                    </div>
+                </div>
+
+                <!-- Detailed Results -->
+                <div class="details-section">
+                    <h3>Cavity Details</h3>
+                    <div id="cavityDetails" class="cavity-details"></div>
+                </div>
+
+                <!-- Report Generation -->
+                <div class="report-section" id="reportSection">
+                    <button class="btn btn-success" id="generateReportBtn" style="width: 100%; padding: 15px; font-size: 16px;">
+                        <i class="fas fa-file-pdf"></i> Generate PDF Report
+                    </button>
+                </div>
+            </section>
+
+            <!-- Loading Indicator -->
+            <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                <div class="spinner">
+                    <div class="spinner-circle"></div>
+                    <p>Processing X-ray image...</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2026 Dental Cavity Detection System. All rights reserved.</p>
+            <p>Powered by YOLO + UNet Deep Learning Models</p>
+        </footer>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast"></div>
+
+    <!-- New Patient Modal -->
+    <div id="newPatientModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Patient</h3>
+                <span class="modal-close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="newPatientForm">
+                    <div class="form-group">
+                        <label for="newPatientName">Name *</label>
+                        <input type="text" id="newPatientName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPatientAge">Age *</label>
+                        <input type="number" id="newPatientAge" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPatientGender">Gender *</label>
+                        <select id="newPatientGender" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPatientPhone">Phone</label>
+                        <input type="tel" id="newPatientPhone">
+                    </div>
+                    <div class="form-group">
+                        <label for="newPatientAddress">Address</label>
+                        <textarea id="newPatientAddress" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelPatientBtn">Cancel</button>
+                <button class="btn btn-primary" id="savePatientBtn">Save Patient</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
